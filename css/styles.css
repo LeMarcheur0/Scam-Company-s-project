@@ -4,7 +4,12 @@ html, body {
     color: blue;
     padding: 5px;
 }
-
+.barreTitre
+{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;   
+}
 .musee {
     background-color: #FFEEEB;
     color: blue;
@@ -20,7 +25,7 @@ html, body {
     color: #FFEEEB;
 }
 
-#popupOpen {
+#popupOpen,#parametre {
     width: 80%;
     height: 80%;
     margin: auto;
@@ -38,7 +43,7 @@ body > :not(#popupOpen) {
     transition: filter 0.75s ease;
 }
 
-body.popup-ouverte > :not(#popupOpen) {
+body.popup-ouverte > :not(#popupOpen,#parametre) {
     filter: blur(6px);
     pointer-events: none;
 }
