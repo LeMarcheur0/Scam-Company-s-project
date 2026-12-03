@@ -1,0 +1,50 @@
+html, body {
+    background-color: #FFEEEB;
+    width: 100%;
+    color: blue;
+}
+
+.musee {
+    background-color: #FFEEEB;
+    color: blue;
+    border: 2px solid blue;
+    border-radius: 9000px;
+    padding: 10px 24px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.musee:hover {
+    background-color: blue;
+    color: #FFEEEB;
+}
+
+#popupOpen {
+    width: 80%;
+    height: 80%;
+    margin: auto;
+    padding: 10px;
+    border: 2px solid black;
+    border-radius: 25px;
+
+}
+
+#popupOpen::backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+body > :not(#popupOpen) {
+    transition: filter 0.75s ease;
+}
+
+body.popup-ouverte > :not(#popupOpen) {
+    filter: blur(6px);
+    pointer-events: none;
+}
+
+#closePopup {
+    border: 2px solid red;
+    border-radius: 7px;
+    background-color: white;
+    color: red;
+}
