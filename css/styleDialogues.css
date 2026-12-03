@@ -1,0 +1,49 @@
+@font-face {
+    font-family: "Pixelify";
+    src: url("font/Pixelify.woff2") format("woff2");
+}
+
+body {
+  padding: 50px;
+}
+
+#bubble {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90vw;
+
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+#bubble-image {
+  width: 10vw;
+  aspect-ratio: 1 / 1;
+  border: 5px solid pink;
+  object-fit: cover;
+}
+
+#bubble-text {
+  flex: 1;
+  box-sizing: border-box;
+  text-align: left;
+  align-items: center;
+  background: white;
+  font-family: "Pixelify", sans-serif;
+  border: 2px solid black;
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin: 0;
+  min-height: 10vw;
+  max-height: 30vw;
+  font-size: 28px;
+}
+
+#testing {
+    align-items: center;
+    margin-top: 40px;
+    gap: 20px;
+}
