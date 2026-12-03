@@ -1,13 +1,14 @@
 html, body {
     background-color: #FFEEEB;
-    width: 100%;
+    width: 98%;
     color: blue;
+    padding: 5px;
 }
 
 .musee {
     background-color: #FFEEEB;
     color: blue;
-    border: 2px solid blue;
+    border: 1.5px solid blue;
     border-radius: 9000px;
     padding: 10px 24px;
     font-size: 16px;
@@ -43,7 +44,7 @@ body.popup-ouverte > :not(#popupOpen) {
 }
 
 #closePopup {
-    border: 2px solid red;
+    border: 1.5px solid red;
     border-radius: 7px;
     background-color: white;
     color: red;
