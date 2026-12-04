@@ -49,6 +49,7 @@ class Player {
 
         resolvePlateformesCollisions(this, scene);
         resolveSceneBounds(this, scene);
+        sonMarche(this.onGround && this.vx !== 0);
     }
 
     draw(ctx) {
@@ -120,7 +121,7 @@ const game = {
                 this.player.jump();
             }
             if ((event.code === "KeyE" || event.code === "ArrowDown" || event.code === "Enter") && !event.repeat) {
-                triggerDoorInteraction(this.player, this.currentScene, this);
+                if (triggerDoorInteraction(this.player, this.currentScene, this)) sonPorte();
             }
         });
 
@@ -145,6 +146,7 @@ const game = {
         this.running = false;
         this.player.keys.left = false;
         this.player.keys.right = false;
+        sonMarche(false);
     },
 
     loop(now) {
