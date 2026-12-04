@@ -1,3 +1,4 @@
+
 function lireZoneA(grid, startX, startY, vu) {
     const rows = grid.length;
     const cols = grid[0].length;

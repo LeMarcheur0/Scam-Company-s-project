@@ -1,5 +1,8 @@
 const LEN_CASE = 40;
 
+// Passe à true pour voir les zones de trigger dessinées en transparence (pratique pour tester)
+const DEBUG_TRIGGERS = false;
+
 class Plateforme {
     constructor({ id = "", x, y, width, height, color = "#000000" }) {
         this.type = "plateforme";
@@ -27,6 +30,69 @@ class Plateforme {
     }
 }
 
+// Zone invisible, sans collision : déclenche une action quand le joueur y entre.
+// (Ne s'appelle pas "Event" pour ne pas écraser la classe Event du navigateur.)
+class TriggerBox {
+    constructor({ id = "", x, y, width = 1, height = 1, action = null, uneFois = true }) {
+        this.type = "trigger";
+        this.id = id;
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = height;
+        this.action = action;       // fonction (game, trigger) => { ... }
+        this.uneFois = uneFois;     // true : ne se déclenche qu'une seule fois
+        this.dejaActive = false;    // a déjà été déclenché au moins une fois
+        this.joueurDedans = false;  // le joueur était dedans à la frame précédente
+    }
+
+    getPixelsBox() {
+        return {
+            x: this.x * LEN_CASE,
+            y: this.y * LEN_CASE,
+            width: this.width * LEN_CASE,
+            height: this.height * LEN_CASE
+        };
+    }
+
+    // Chevauchement de deux rectangles (AABB). playerBox est en pixels.
+    contient(playerBox) {
+        const b = this.getPixelsBox();
+        return playerBox.x < b.x + b.width
+            && playerBox.x + playerBox.width > b.x
+            && playerBox.y < b.y + b.height
+            && playerBox.y + playerBox.height > b.y;
+    }
+
+    // À appeler à chaque frame, après les collisions.
+    verifier(playerBox, game) {
+        const dedans = this.contient(playerBox);
+
+        // On ne réagit qu'au moment où le joueur ENTRE dans la zone
+        if (dedans && !this.joueurDedans) {
+            if (!(this.uneFois && this.dejaActive)) {
+                this.dejaActive = true;
+                if (this.action) {
+                    this.action(game, this);
+                }
+            }
+        }
+        this.joueurDedans = dedans;
+    }
+
+    // Réarme le trigger (par exemple en revenant dans la scène)
+    reset() {
+        this.dejaActive = false;
+        this.joueurDedans = false;
+    }
+
+    draw(ctx) {
+        const box = this.getPixelsBox();
+        ctx.fillStyle = "rgba(0, 200, 0, 0.3)";
+        ctx.fillRect(box.x, box.y, box.width, box.height);
+    }
+}
+
 class Door {
     constructor({
         id = "",
@@ -37,7 +103,8 @@ class Door {
         toScenes,
         toPlayer = { x: 1, y: 1 },
         color = "#FF0000",
-        label = "Enter"
+        label = "Enter",
+        action = null
     }) {
         this.type = "door";
         this.id = id;
@@ -49,6 +116,7 @@ class Door {
         this.toPlayer = toPlayer;
         this.color = color;
         this.label = label;
+        this.action = action; // ex : "changeGravity" (à gérer côté jeu)
     }
 
     getPixelsBox() {
@@ -84,7 +152,8 @@ class Scenes {
         bgImage = null,
         startPlayer = { x: 1, y: 9 },
         plateformes = [],
-        doors = []
+        doors = [],
+        triggers = []
     }) {
         this.id = id;
         this.name = name;
@@ -103,6 +172,9 @@ class Scenes {
         this.doors = doors.map((d) =>
             d instanceof Door ? d : new Door(d)
         );
+        this.triggers = triggers.map((t) =>
+            t instanceof TriggerBox ? t : new TriggerBox(t)
+        );
 
         if (this.bgImage) {
             const img = new Image();
@@ -111,6 +183,9 @@ class Scenes {
                 this.loadedImage = img;
                 this.bgPattern = null;
                 this.cachedPatternHeight = 0;
+            };
+            img.onerror = () => {
+                console.warn(`Image de fond introuvable pour ${this.id} : ${this.bgImage}`);
             };
         }
     }
@@ -123,11 +198,25 @@ class Scenes {
         return this.rows * LEN_CASE;
     }
 
+    // À appeler dans la boucle de jeu, APRÈS les collisions
+    verifierTriggers(playerBox, game) {
+        for (const trigger of this.triggers) {
+            trigger.verifier(playerBox, game);
+        }
+    }
+
+    resetTriggers() {
+        for (const trigger of this.triggers) {
+            trigger.reset();
+        }
+    }
+
+    // Met l'image à l'échelle de la hauteur voulue, puis en fait un motif répété horizontalement
     buildScaledHorizontalPattern(ctx, targetHeight) {
         if (!this.loadedImage) return null;
 
         const srcW = this.loadedImage.naturalWidth || this.loadedImage.width;
-        const srcH = this.loadedImage.naturalHeighht || this.loadedImage.height;
+        const srcH = this.loadedImage.naturalHeight || this.loadedImage.height;
         if (!srcW || !srcH) return null;
 
         const scale = targetHeight / srcH;
@@ -144,7 +233,9 @@ class Scenes {
 
         return ctx.createPattern(offscreen, "repeat-x");
     }
+
     draw(ctx) {
+        // Hauteur sans la dernière ligne (le sol)
         const playableHeight = Math.max(LEN_CASE, this.pixelsHeight - LEN_CASE);
 
         ctx.fillStyle = this.bgColor;
@@ -168,15 +259,77 @@ class Scenes {
         for (const plateforme of this.plateformes) {
             plateforme.draw(ctx);
         }
+
+        if (DEBUG_TRIGGERS) {
+            for (const trigger of this.triggers) {
+                trigger.draw(ctx);
+            }
+        }
     }
 }
 
-function readSceneGrid({ id, name, grid, doorsConfig = {}, bgColor = "#FFEEEB", bgImage = null }) {
+// Cherche le plus grand rectangle de `lettre` à partir de la case (startX, startY),
+// qui doit être sa case en haut à gauche. Marque les cases prises dans `vu`.
+// Gère :  A   AA   AA
+//         A        AA
+// Une forme non rectangulaire (en L par ex.) est découpée en plusieurs rectangles.
+function lireZone(grid, startX, startY, vu, lettre) {
+    const rows = grid.length;
+    const cols = grid[0].length;
+
+    // Largeur : on avance tant qu'on a la lettre sur des cases pas encore prises
+    let width = 0;
+    while (
+        startX + width < cols
+        && grid[startY][startX + width] === lettre
+        && !vu[startY][startX + width]
+    ) {
+        width++;
+    }
+
+    // Hauteur : on descend tant que la ligne entière (sur cette largeur) est faite de la lettre
+    let height = 1;
+    while (startY + height < rows) {
+        let ligneOk = true;
+        for (let i = 0; i < width; i++) {
+            const c = grid[startY + height][startX + i];
+            if (c !== lettre || vu[startY + height][startX + i]) {
+                ligneOk = false;
+                break;
+            }
+        }
+        if (!ligneOk) {
+            break;
+        }
+        height++;
+    }
+
+    // On marque toute la zone comme prise
+    for (let dy = 0; dy < height; dy++) {
+        for (let dx = 0; dx < width; dx++) {
+            vu[startY + dy][startX + dx] = true;
+        }
+    }
+
+    return { width, height };
+}
+
+function readSceneGrid({
+    id,
+    name,
+    grid,
+    doorsConfig = {},
+    triggersConfig = {},
+    bgColor = "#FFEEEB",
+    bgImage = null
+}) {
     const rows = grid.length;
     const cols = grid[0].length;
     let startPlayer = { x: 1, y: rows - 2 };
     const plateformes = [];
     const doors = [];
+    const triggers = [];
+    const vu = grid.map((row) => Array(row.length).fill(false));
 
     for (let y = 0; y < rows; y++) {
         const row = grid[y];
@@ -215,34 +368,45 @@ function readSceneGrid({ id, name, grid, doorsConfig = {}, bgColor = "#FFEEEB", 
                         toScenes: config.toScenes,
                         toPlayer: config.toPlayer || { x: 1, y: 1 },
                         color: config.color || "#FF0000",
-                        label: config.label || "Enter"
+                        label: config.label || "Enter",
+                        action: config.action || null
                     })
                 );
+                x++;
+            } else if (cell === "A") {
+                // Une case déjà prise appartient à une zone créée plus tôt : on la saute
+                if (!vu[y][x]) {
+                    const { width, height } = lireZone(grid, x, y, vu, "A");
+                    const triggerKey = `${x},${y}`;
+                    const config = triggersConfig[triggerKey];
+
+                    if (!config) {
+                        console.warn(`Trigger sans config dans ${id} en ${triggerKey} (${width}x${height})`);
+                    }
+
+                    triggers.push(
+                        new TriggerBox({
+                            id: config?.id || `${id}-trig-${x}-${y}`,
+                            x,
+                            y,
+                            width,
+                            height,
+                            action: config?.action || null,
+                            uneFois: config?.uneFois ?? true
+                        })
+                    );
+                }
                 x++;
             } else {
                 x++;
             }
-            const triggers = [];
-            const vu = grid.map(row => Array(row.length).fill(false));
+        }
+    }
 
-            // ... dans le while, à côté des autres cas :
-            }  if (cell === "A") {
-                if (!vu[y][x]) {
-                    const { width, height } = lireZoneA(grid, x, y, vu);
-                    const key = `${x},${y}`;
-                    const config = triggersConfig[key];
-                    if (!config) {
-                        console.warn(`Trigger sans config dans ${id} en ${key}`);
-                    }
-                    triggers.push(new TriggerBox({
-                        id: config?.id || `${id}-trig-${x}-${y}`,
-                        x, y, width, height,
-                        action: config?.action,
-                        uneFois: config?.uneFois ?? true
-                    }));
-                }
-                x++;
-            }
+    // Config qui ne correspond à aucune zone (A déplacé ou supprimé dans le plan)
+    for (const key of Object.keys(triggersConfig)) {
+        if (!triggers.some((t) => `${t.x},${t.y}` === key)) {
+            console.warn(`triggersConfig "${key}" dans ${id} ne correspond à aucune zone A`);
         }
     }
 
@@ -255,10 +419,20 @@ function readSceneGrid({ id, name, grid, doorsConfig = {}, bgColor = "#FFEEEB", 
         bgImage,
         startPlayer,
         plateformes,
-        doors
+        doors,
+        triggers
     });
+}
 
+// Légende des plans :
+//   .  vide
+//   #  plateforme
+//   D  porte (config dans doorsConfig, clé "x,y")
+//   A  trigger (config dans triggersConfig, clé "x,y" de la case en haut à gauche)
+//      Des A collés forment UNE seule zone rectangulaire.
+//   @  position de départ du joueur
 
+// Smartphone
 const PLAN_1 = [
     "..............................",
     "..............................",
@@ -273,7 +447,7 @@ const PLAN_1 = [
     "........A...........A..@......",
     "##############################"
 ];
-// D ->MAIN
+// D -> MAIN
 
 // ADN manipulation
 const PLAN_2 = [
@@ -326,7 +500,7 @@ const PLAN_4 = [
     "......................##",
     "########################"
 ];
-// up D ->
+// D -> MAIN
 
 // Numeric brain
 const PLAN_5 = [
@@ -346,7 +520,7 @@ const PLAN_5 = [
 // up D -> MAIN
 // low D -> 10
 
-// nuclear fusion
+// Nuclear fusion
 const PLAN_6 = [
     "........................",
     "........................",
@@ -532,6 +706,22 @@ const SCENES = {
                 toPlayer: { x: 8, y: 9 },
                 label: "Main Corridor"
             }
+        },
+        triggersConfig: {
+            "8,10": {
+                id: "trig-1-a",
+                uneFois: true,
+                action: (game, trigger) => {
+                    // TODO
+                }
+            },
+            "20,10": {
+                id: "trig-1-b",
+                uneFois: true,
+                action: (game, trigger) => {
+                    // TODO
+                }
+            }
         }
     }),
     scene2: readSceneGrid({
@@ -552,6 +742,15 @@ const SCENES = {
                 toPlayer: { x: 22, y: 9 },
                 label: "AI LLM"
             }
+        },
+        triggersConfig: {
+            "23,10": {
+                id: "trig-2-a",
+                uneFois: true,
+                action: (game, trigger) => {
+                    // TODO
+                }
+            }
         }
     }),
     scene3: readSceneGrid({
@@ -571,6 +770,15 @@ const SCENES = {
                 toScenes: "scene2",
                 toPlayer: { x: 2, y: 2 },
                 label: "ADN manipulation"
+            }
+        },
+        triggersConfig: {
+            "26,10": {
+                id: "trig-3-a",
+                uneFois: true,
+                action: (game, trigger) => {
+                    // TODO
+                }
             }
         }
     }),
@@ -644,6 +852,22 @@ const SCENES = {
                 toPlayer: { x: 3, y: 1 },
                 label: "Antimatter Bomb"
             }
+        },
+        triggersConfig: {
+            "9,10": {
+                id: "trig-7-a",
+                uneFois: true,
+                action: (game, trigger) => {
+                    // TODO
+                }
+            },
+            "26,10": {
+                id: "trig-7-b",
+                uneFois: true,
+                action: (game, trigger) => {
+                    // TODO
+                }
+            }
         }
     }),
     scene8: readSceneGrid({
@@ -662,6 +886,15 @@ const SCENES = {
                 toScenes: "scene7",
                 toPlayer: { x: 1, y: 2 },
                 label: "Antimatter generator"
+            }
+        },
+        triggersConfig: {
+            "26,10": {
+                id: "trig-8-a",
+                uneFois: true,
+                action: (game, trigger) => {
+                    // TODO
+                }
             }
         }
     }),
