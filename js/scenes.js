@@ -786,7 +786,7 @@ const SCENES = {
         id: "scene4",
         name: "Quantum computer",
         grid: PLAN_4,
-        bgImage: "media/.png/wallPaternAi.png",
+        bgImage: "media/.png/wallPaternAdn.png",
         doorsConfig: {
             "0,9": {
                 id: "door-4-main",
@@ -800,7 +800,7 @@ const SCENES = {
         id: "scene5",
         name: "Numeric brain",
         grid: PLAN_5,
-        bgImage: "media/.png/wallPaternSmartphone.png",
+        bgImage: "media/.png/wallPaternAMReactor.png",
         doorsConfig: {
             "0,1": {
                 id: "door-5-up-main",
@@ -820,6 +820,7 @@ const SCENES = {
         id: "scene6",
         name: "Nuclear fusion",
         grid: PLAN_6,
+        bgImage: "media/.png/wallPaternAi.png",
         doorsConfig: {
             "0,4": {
                 id: "door-6-up-main",
@@ -839,6 +840,7 @@ const SCENES = {
         id: "scene7",
         name: "Antimatter generator",
         grid: PLAN_7,
+        bgImage: "media/.png/wallPaternSmartphone.png",
         doorsConfig: {
             "0,9": {
                 id: "door-7-low-main",
@@ -874,6 +876,7 @@ const SCENES = {
         id: "scene8",
         name: "Antimatter Bomb",
         grid: PLAN_8,
+        bgImage: "media/.png/wallPaternSmartphone.png",
         doorsConfig: {
             "0,9": {
                 id: "door-8-low-main",
@@ -928,6 +931,7 @@ const SCENES = {
         id: "scene10",
         name: "Biologic robot",
         grid: PLAN_10,
+        bgImage: "media/.png/wallPaternQuantum.png",
         doorsConfig: {
             "0,8": {
                 id: "door-10-left-main",
