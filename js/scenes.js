@@ -222,6 +222,27 @@ function readSceneGrid({ id, name, grid, doorsConfig = {}, bgColor = "#FFEEEB", 
             } else {
                 x++;
             }
+            const triggers = [];
+            const vu = grid.map(row => Array(row.length).fill(false));
+
+            // ... dans le while, à côté des autres cas :
+            }  if (cell === "A") {
+                if (!vu[y][x]) {
+                    const { width, height } = lireZoneA(grid, x, y, vu);
+                    const key = `${x},${y}`;
+                    const config = triggersConfig[key];
+                    if (!config) {
+                        console.warn(`Trigger sans config dans ${id} en ${key}`);
+                    }
+                    triggers.push(new TriggerBox({
+                        id: config?.id || `${id}-trig-${x}-${y}`,
+                        x, y, width, height,
+                        action: config?.action,
+                        uneFois: config?.uneFois ?? true
+                    }));
+                }
+                x++;
+            }
         }
     }
 
@@ -236,7 +257,7 @@ function readSceneGrid({ id, name, grid, doorsConfig = {}, bgColor = "#FFEEEB", 
         plateformes,
         doors
     });
-}
+
 
 const PLAN_1 = [
     "..............................",
