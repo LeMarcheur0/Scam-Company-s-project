@@ -1,94 +1,173 @@
+const PLAYER_SIZE = LEN_CASE;
+const PLAYER_SPEED = 400;
+const JUMP_HEIGHT = 200;
+const JUMP_DURATION = 0.35;
 
-const tailleJoueur = 40;  
-const vitesse = 400;       
-const hauteurSaut = 200;  
-const dureeMontee = 0.35; 
+const GRAVITY = (2 * JUMP_HEIGHT) / (JUMP_DURATION * JUMP_DURATION);
+const JUMP_IMPULSE = (2 * JUMP_HEIGHT) / JUMP_DURATION;
 
+class Player {
+    constructor({ x = 0, y = 0, width = PLAYER_SIZE, height = PLAYER_SIZE, color = "red" } = {}) {
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = height;
+        this.color = color;
+        this.vx = 0;
+        this.vy = 0;
+        this.onGround = false;
 
-const gravite = 2 * hauteurSaut / (dureeMontee * dureeMontee);
-const impulsion = 2 * hauteurSaut / dureeMontee;
-const piece = document.getElementById("popupOpen");
+        this.keys = {
+            left: false,
+            right: false
+        };
+    }
 
-const joueur = document.createElement("div");
-joueur.style.position = "absolute";
-joueur.style.bottom = "0px";
-joueur.style.width = tailleJoueur + "px";
-joueur.style.height = tailleJoueur + "px";
-joueur.style.background = "red";
-piece.appendChild(joueur);
+    setGridPosition(gridPos) {
+        this.x = gridPos.x * LEN_CASE;
+        this.y = gridPos.y * LEN_CASE;
+        this.vx = 0;
+        this.vy = 0;
+        this.onGround = false;
+    }
 
+    jump() {
+        if (this.onGround) {
+            this.vy = -JUMP_IMPULSE;
+            this.onGround = false;
+        }
+    }
 
-let positionX = 0;        
-let positionY = 0;        
-let vitesseVerticale = 0; 
-let auSol = true;
+    update(dt, scene) {
+        this.vx = 0;
+        if (this.keys.left) this.vx -= PLAYER_SPEED;
+        if (this.keys.right) this.vx += PLAYER_SPEED;
 
-const touches = {
-  gauche: false,
-  droite: false
+        this.x += this.vx * dt;
+        this.vy += GRAVITY * dt;
+        this.y += this.vy * dt;
+
+        resolvePlateformesCollisions(this, scene);
+        resolveSceneBounds(this, scene);
+    }
+
+    draw(ctx) {
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, this.width, this.height);
+    }
+}
+
+const game = {
+    popup: document.getElementById("popupOpen"),
+    canvas: null,
+    ctx: null,
+    currentScene: SCENES.scene1,
+    player: new Player(),
+    running: false,
+    lastTime: 0,
+
+    init() {
+        if (!this.popup) return;
+
+        this.canvas = document.getElementById("gameCanvas");
+        if (!this.canvas) {
+            this.canvas = document.createElement("canvas");
+            this.canvas.id = "gameCanvas";
+            this.popup.appendChild(this.canvas);
+        }
+
+        this.ctx = this.canvas.getContext("2d");
+        this.changeScene("scene1", SCENES.scene1.startPlayer);
+        this.bindInputs();
+
+        const observer = new MutationObserver(() => {
+            if (this.popup.open) {
+                this.start();
+            } else {
+                this.stop();
+            }
+        });
+        observer.observe(this.popup, { attributes: true, attributeFilter: ["open"] });
+
+        if (this.popup.open) {
+            this.start();
+        }
+    },
+
+    changeScene(sceneId, targetGridPos) {
+        const nextScene = SCENES[sceneId];
+        if (!nextScene) return;
+
+        this.currentScene = nextScene;
+        this.canvas.width = nextScene.pixelsWidth;
+        this.canvas.height = nextScene.pixelsHeight;
+
+        const spawn = targetGridPos || nextScene.startPlayer;
+        this.player.setGridPosition(spawn);
+    },
+
+    bindInputs() {
+        window.addEventListener("keydown", (event) => {
+            if (!this.running) return;
+
+            if (event.code === "ArrowLeft" || event.code === "KeyA") {
+                this.player.keys.left = true;
+            }
+            if (event.code === "ArrowRight" || event.code === "KeyD") {
+                this.player.keys.right = true;
+            }
+            if ((event.code === "ArrowUp" || event.code === "Space" || event.code === "KeyW") && !event.repeat) {
+                this.player.jump();
+            }
+            if ((event.code === "KeyE" || event.code === "ArrowDown" || event.code === "Enter") && !event.repeat) {
+                triggerDoorInteraction(this.player, this.currentScene, this);
+            }
+        });
+
+        window.addEventListener("keyup", (event) => {
+            if (event.code === "ArrowLeft" || event.code === "KeyA") {
+                this.player.keys.left = false;
+            }
+            if (event.code === "ArrowRight" || event.code === "KeyD") {
+                this.player.keys.right = false;
+            }
+        });
+    },
+
+    start() {
+        if (this.running) return;
+        this.running = true;
+        this.lastTime = performance.now();
+        requestAnimationFrame((t) => this.loop(t));
+    },
+
+    stop() {
+        this.running = false;
+        this.player.keys.left = false;
+        this.player.keys.right = false;
+    },
+
+    loop(now) {
+        if (!this.running) return;
+
+        const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+        this.lastTime = now;
+
+        this.player.update(dt, this.currentScene);
+
+        this.currentScene.draw(this.ctx);
+        this.player.draw(this.ctx);
+
+        const nearDoor = findTriggeredDoor(this.player, this.currentScene);
+        if (nearDoor) {
+            const box = nearDoor.getPixelsBox();
+            this.ctx.fillStyle = "#000000";
+            this.ctx.font = "14px sans-serif";
+            this.ctx.fillText(`[E] ${nearDoor.label}`, box.x, Math.max(16, box.y - 6));
+        }
+
+        requestAnimationFrame((t) => this.loop(t));
+    }
 };
 
-
-window.addEventListener("keydown", evenement => {
-  if (evenement.code === "ArrowLeft")  touches.gauche = true;
-  if (evenement.code === "ArrowRight") touches.droite = true;
-
-
-  if (evenement.code === "ArrowUp" && auSol && !evenement.repeat) {
-    vitesseVerticale = impulsion;
-    auSol = false;
-  }
-});
-
-window.addEventListener("keyup", evenement => {
-  if (evenement.code === "ArrowLeft")  touches.gauche = false;
-  if (evenement.code === "ArrowRight") touches.droite = false;
-});
-
-
-function limiter(valeur, minimum, maximum) {
-  return Math.max(minimum, Math.min(valeur, maximum));
-}
-
-
-let tempsPrecedent = performance.now();
-
-function boucle(tempsActuel) {
-  const ecartTemps = (tempsActuel - tempsPrecedent) / 1000; 
-  tempsPrecedent = tempsActuel;
-
-
-  const largeurFenetre = piece.clientWidth;
-  const hauteurFenetre = piece.clientHeight;
-
-
-  if (touches.gauche) positionX -= vitesse * ecartTemps;
-  if (touches.droite) positionX += vitesse * ecartTemps;
-
-
-  vitesseVerticale -= gravite * ecartTemps;
-  positionY += vitesseVerticale * ecartTemps;
-
-
-  positionX = limiter(positionX, 0, largeurFenetre - tailleJoueur);
-
-
-  if (positionY >= hauteurFenetre - tailleJoueur) {
-    positionY = hauteurFenetre - tailleJoueur;
-    vitesseVerticale = 0;
-  }
-
-
-  if (positionY <= 0) {
-    positionY = 0;
-    vitesseVerticale = 0;
-    auSol = true;
-  }
-
-  joueur.style.left = positionX + "px";
-  joueur.style.bottom = positionY + "px";
-
-  requestAnimationFrame(boucle);
-}
-
-requestAnimationFrame(boucle);
+game.init();
