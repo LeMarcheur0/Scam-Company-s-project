@@ -4,12 +4,22 @@ html, body {
     color: blue;
     padding: 5px;
 }
-.barreTitre
-{
+
+.barreTitre {
     display: flex;
     justify-content: space-between;
-    align-items: center;   
+    align-items: center;
 }
+
+.boutonsTitre {
+    display: flex;
+    gap: 8px;
+}
+
+.centre {
+    text-align: center;
+}
+
 .musee {
     background-color: #FFEEEB;
     color: blue;
@@ -18,7 +28,8 @@ html, body {
     padding: 10px 24px;
     font-size: 16px;
     cursor: pointer;
-    transition: filter 0.75s ease;
+    /* le hover change les couleurs, donc c'est elles qu'on anime (pas filter) */
+    transition: background-color 0.75s ease, color 0.75s ease;
 }
 
 .musee:hover {
@@ -26,34 +37,51 @@ html, body {
     color: #FFEEEB;
 }
 
-#popupOpen,#parametre {
+#popupOpen, #parametre, #t {
     width: 80%;
     height: 80%;
     margin: auto;
     padding: 10px;
     border: 2px solid black;
     border-radius: 25px;
-
 }
 
-#popupOpen::backdrop {
+#popupOpen[open], #parametre[open] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+
+    background-image: url("wallPaternQuantum.png");
+    background-size: contain;
+    background-position: center;
+    background-repeat: repeat;
+}
+
+/* Fond assombri pour TOUTES les fenêtres, pas seulement la visite */
+dialog::backdrop {
     background-color: rgba(0, 0, 0, 0.5);
 }
 
-body > :not(#popupOpen) {
+/* On floute tout sauf les fenêtres (sinon le leaderboard se floutait lui-même) */
+body > :not(dialog) {
     transition: filter 0.75s ease;
 }
 
-body.popup-ouverte > :not(#popupOpen,#parametre) {
+body.popup-ouverte > :not(dialog) {
     filter: blur(6px);
     pointer-events: none;
 }
 
-#closePopup {
+/* Bouton X commun aux 3 fenêtres, calé en haut à droite */
+.fermer {
+    display: block;
+    margin-left: auto;
     border: 1px solid red;
     border-radius: 7px;
     background-color: white;
     color: red;
+    cursor: pointer;
 }
 
 #gameCanvas {
@@ -61,14 +89,16 @@ body.popup-ouverte > :not(#popupOpen,#parametre) {
     max-width: 100%;
     max-height: calc(100% - 35px);
     margin: 8px auto 0;
-    background-repeat: repeat;
-    background-position: left bottom;
 }
 
 #config {
     font-family: sans-serif;
     max-width: 500px;
     margin: 2rem auto;
+}
+
+#sliderSpeechAnnoyance {
+    width: 90%;
 }
 
 #table {
@@ -96,10 +126,4 @@ body.popup-ouverte > :not(#popupOpen,#parametre) {
 #table td:last-child {
     width: 6em;
     text-align: right;
-}
-
-#infosJoueurs {
-    padding: 6px;
-    border-bottom: 1px solid #ccc;
-    text-align: left;
 }

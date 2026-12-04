@@ -13,30 +13,45 @@
     <body>
         <header>
             <div class="barreTitre">
-            <h1> Bienvenue au Musee de la Reussite Humaine !</h1>
-            <button id="btnParametre">Settings</button>
-            <p id="reponse"></p>
+                <h1>Bienvenue au Musée de la Réussite Humaine !</h1>
+                <div class="boutonsTitre">
+                    <button id="btnLeaderboard">Leaderboard</button>
+                    <button id="btnParametre">Settings</button>
+                </div>
             </div>
-            Entrez dans l'univers exaltant des pionners de l'humanité et de leurs inventions !
-
+            Entrez dans l'univers exaltant des pionniers de l'humanité et de leurs inventions !
         </header>
+
         <dialog id="parametre">
+            <button type="button" class="fermer">X</button>
+            <h2>Dialogue</h2>
+            <label for="sliderSpeechAnnoyance">
+                Annoyance : <span id="annoyanceTexte">Moyen</span>
+            </label>
+            <input type="range" id="sliderSpeechAnnoyance" name="sliderSpeechAnnoyance"
+                   min="0" max="2" value="1" step="1">
+        </dialog>
+
+        <dialog id="t">
+            <button type="button" class="fermer">X</button>
             <h1>Leaderboard</h1>
             <input id="pseudo" placeholder="Pseudo" maxlength="20">
             <button id="envoyer">Enregistrer</button>
             <p id="reponse"></p>
             <table id="table">
                 <thead>
-                <tr><th id="infosJoueurs">#</th><th id="infoJoueurs">Pseudo</th><th>Score</th></tr>
+                    <tr><th>#</th><th>Pseudo</th><th>Score</th></tr>
                 </thead>
                 <tbody id="classement"></tbody>
             </table>
         </dialog>
-        <center>
-            <button class="musee">Commencer la visite virtuelle.</button>
-        </center>
+
+        <div class="centre">
+            <button class="musee" id="btnVisite">Commencer la visite virtuelle.</button>
+        </div>
+
         <dialog id="popupOpen">
-            <button type="button" id="closePopup">X</button>
+            <button type="button" class="fermer">X</button>
         </dialog>
     </body>
 </html>
