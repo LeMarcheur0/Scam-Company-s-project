@@ -13,11 +13,12 @@ html, body {
 .musee {
     background-color: #FFEEEB;
     color: blue;
-    border: 1.5px solid blue;
+    border: 1px solid blue;
     border-radius: 9000px;
     padding: 10px 24px;
     font-size: 16px;
     cursor: pointer;
+    transition: filter 0.75s ease;
 }
 
 .musee:hover {
@@ -49,8 +50,15 @@ body.popup-ouverte > :not(#popupOpen,#parametre) {
 }
 
 #closePopup {
-    border: 1.5px solid red;
+    border: 1px solid red;
     border-radius: 7px;
     background-color: white;
     color: red;
+}
+
+#gameCanvas {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100% - 35px);
+    margin: 8px auto 0;
 }
