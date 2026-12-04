@@ -15,15 +15,22 @@
             <div class="barreTitre">
             <h1> Bienvenue au Musee de la Reussite Humaine !</h1>
             <button id="btnParametre">Settings</button>
+            <p id="reponse"></p>
             </div>
             Entrez dans l'univers exaltant des pionners de l'humanité et de leurs inventions !
 
         </header>
         <dialog id="parametre">
-            <p>Nom</p>
-            <textarea class="config"></textarea>
-            <p>Temps de jeu</p>
-            <p></p>
+            <h1>Leaderboard</h1>
+            <input id="pseudo" placeholder="Pseudo" maxlength="20">
+            <button id="envoyer">Enregistrer</button>
+            <p id="reponse"></p>
+            <table id="table">
+                <thead>
+                <tr><th id="infosJoueurs">#</th><th id="infoJoueurs">Pseudo</th><th>Score</th></tr>
+                </thead>
+                <tbody id="classement"></tbody>
+            </table>
         </dialog>
         <center>
             <button class="musee">Commencer la visite virtuelle.</button>

@@ -62,3 +62,42 @@ body.popup-ouverte > :not(#popupOpen,#parametre) {
     max-height: calc(100% - 35px);
     margin: 8px auto 0;
 }
+
+#config {
+    font-family: sans-serif;
+    max-width: 500px;
+    margin: 2rem auto;
+}
+
+#table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+}
+
+/* Toutes les cases du tableau (en-têtes ET données) */
+#table th,
+#table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #ccc;
+    text-align: left;
+}
+
+/* Colonne # : étroite */
+#table th:first-child,
+#table td:first-child {
+    width: 3em;
+}
+
+/* Colonne Score : à droite, comme les nombres dans un vrai classement */
+#table th:last-child,
+#table td:last-child {
+    width: 6em;
+    text-align: right;
+}
+
+#infosJoueurs {
+    padding: 6px;
+    border-bottom: 1px solid #ccc;
+    text-align: left;
+}
