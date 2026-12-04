@@ -145,16 +145,21 @@ class Scenes {
         return ctx.createPattern(offscreen, "repeat-x");
     }
     draw(ctx) {
-        if (this.loadedImage) {
-            if (!this.bgPattern) {
-                this.bgPattern = ctx.createPattern(this.loadedImage, "repeat");
-            }
-            ctx.fillStyle = this.bgPattern || this.bgColor;
-        } else {
-            ctx.fillStyle = this.bgColor;
-        }
+        const playableHeight = Math.max(LEN_CASE, this.pixelsHeight - LEN_CASE);
 
+        ctx.fillStyle = this.bgColor;
         ctx.fillRect(0, 0, this.pixelsWidth, this.pixelsHeight);
+
+        if (this.loadedImage) {
+            if (!this.bgPattern || this.cachedPatternHeight !== playableHeight) {
+                this.bgPattern = this.buildScaledHorizontalPattern(ctx, playableHeight);
+                this.cachedPatternHeight = playableHeight;
+            }
+            if (this.bgPattern) {
+                ctx.fillStyle = this.bgPattern;
+                ctx.fillRect(0, 0, this.pixelsWidth, playableHeight);
+            }
+        }
 
         for (const door of this.doors) {
             door.draw(ctx);
