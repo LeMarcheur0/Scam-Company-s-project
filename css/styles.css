@@ -127,3 +127,35 @@ body.popup-ouverte > :not(dialog) {
     width: 6em;
     text-align: right;
 }
+
+#btnLeaderboard {
+    background-color: #FFEEEB;
+    color: blue;
+    border: 1px solid blue;
+    border-radius: 9000px;
+    padding: 10px 24px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.75s ease, color 0.75s ease;
+}
+
+#btnLeaderboard:hover {
+    background-color: blue;
+    color: white;
+}
+
+#btnParametre {
+    background-color: #FFEEEB;
+    color: blue;
+    border: 1px solid blue;
+    border-radius: 9000px;
+    padding: 10px 24px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.75s ease, color 0.75s ease;
+}
+
+#btnParametre:hover {
+    background-color: blue;
+    color: white;
+}

@@ -1,6 +1,5 @@
 const LEN_CASE = 40;
 
-// Passe à true pour voir les zones de trigger dessinées en transparence (pratique pour tester)
 const DEBUG_TRIGGERS = false;
 
 class Plateforme {
@@ -30,8 +29,6 @@ class Plateforme {
     }
 }
 
-// Zone invisible, sans collision : déclenche une action quand le joueur y entre.
-// (Ne s'appelle pas "Event" pour ne pas écraser la classe Event du navigateur.)
 class TriggerBox {
     constructor({ id = "", x, y, width = 1, height = 1, action = null, uneFois = true }) {
         this.type = "trigger";
@@ -40,10 +37,10 @@ class TriggerBox {
         this.y = y;
         this.width = width;
         this.height = height;
-        this.action = action;       // fonction (game, trigger) => { ... }
-        this.uneFois = uneFois;     // true : ne se déclenche qu'une seule fois
-        this.dejaActive = false;    // a déjà été déclenché au moins une fois
-        this.joueurDedans = false;  // le joueur était dedans à la frame précédente
+        this.action = action;
+        this.uneFois = uneFois;
+        this.dejaActive = false;
+        this.joueurDedans = false;
     }
 
     getPixelsBox() {
@@ -55,7 +52,6 @@ class TriggerBox {
         };
     }
 
-    // Chevauchement de deux rectangles (AABB). playerBox est en pixels.
     contient(playerBox) {
         const b = this.getPixelsBox();
         return playerBox.x < b.x + b.width
@@ -64,11 +60,9 @@ class TriggerBox {
             && playerBox.y + playerBox.height > b.y;
     }
 
-    // À appeler à chaque frame, après les collisions.
     verifier(playerBox, game) {
         const dedans = this.contient(playerBox);
 
-        // On ne réagit qu'au moment où le joueur ENTRE dans la zone
         if (dedans && !this.joueurDedans) {
             if (!(this.uneFois && this.dejaActive)) {
                 this.dejaActive = true;
@@ -80,7 +74,6 @@ class TriggerBox {
         this.joueurDedans = dedans;
     }
 
-    // Réarme le trigger (par exemple en revenant dans la scène)
     reset() {
         this.dejaActive = false;
         this.joueurDedans = false;
