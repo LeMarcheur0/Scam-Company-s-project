@@ -1,71 +1,150 @@
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
 html, body {
+    margin: 0;
+    min-height: 100%;
     background-color: #FFEEEB;
-    width: 98%;
-    color: blue;
-    padding: 5px;
+    color: #0018A8;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+    padding: 20px 28px 48px;
+    background-image:
+        radial-gradient(circle at 12% 10%, rgba(0, 40, 255, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.85), transparent 46%),
+        radial-gradient(circle at 50% 90%, rgba(37, 99, 235, 0.12), transparent 55%),
+        linear-gradient(to right, rgba(0, 24, 168, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 24, 168, 0.045) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+}
+
+/* En-tête de musée avec padding généreux et effet verre lumineux */
+header {
+    position: relative;
+    overflow: hidden;
+    padding: 36px 42px;
+    margin-bottom: 36px;
+    border-radius: 26px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.82), rgba(255, 238, 235, 0.62));
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 24, 168, 0.16);
+    box-shadow:
+        0 18px 45px rgba(0, 24, 168, 0.08),
+        0 0 32px rgba(255, 255, 255, 0.7),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+header::before {
+    content: "";
+    position: absolute;
+    top: -50px;
+    right: 12%;
+    width: 240px;
+    height: 140px;
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.22), transparent 72%);
+    pointer-events: none;
+}
+
+header h1 {
+    margin: 0;
+    font-size: clamp(1.4rem, 2.5vw, 2.2rem);
+    letter-spacing: -0.02em;
 }
 
 .barreTitre {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
 }
 
 .boutonsTitre {
     display: flex;
-    gap: 8px;
+    gap: 10px;
+    flex-wrap: wrap;
 }
 
 .centre {
     text-align: center;
+    margin-top: 24px;
+}
+
+/* Boutons pilules avec lueur au survol */
+.musee,
+#btnLeaderboard,
+#btnParametre {
+    background-color: rgba(255, 238, 235, 0.85);
+    color: #0018A8;
+    border: 1px solid #0018A8;
+    border-radius: 9000px;
+    padding: 11px 24px;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 24, 168, 0.08);
+    transition:
+        background-color 0.35s ease,
+        color 0.35s ease,
+        transform 0.25s ease,
+        box-shadow 0.35s ease;
 }
 
 .musee {
-    background-color: #FFEEEB;
-    color: blue;
-    border: 1px solid blue;
-    border-radius: 9000px;
-    padding: 10px 24px;
-    font-size: 16px;
-    cursor: pointer;
-    /* le hover change les couleurs, donc c'est elles qu'on anime (pas filter) */
-    transition: background-color 0.75s ease, color 0.75s ease;
+    padding: 15px 32px;
+    font-size: 1.05rem;
+    box-shadow:
+        0 10px 28px rgba(0, 24, 168, 0.14),
+        0 0 24px rgba(59, 130, 246, 0.18);
 }
 
-.musee:hover {
-    background-color: blue;
+.musee:hover,
+#btnLeaderboard:hover,
+#btnParametre:hover {
+    background-color: #0018A8;
     color: #FFEEEB;
+    transform: translateY(-2px);
+    box-shadow:
+        0 12px 26px rgba(0, 24, 168, 0.28),
+        0 0 28px rgba(37, 99, 235, 0.45);
 }
 
+/* Fenêtres modales sur fond blanc avec halo lumineux */
 #popupOpen, #parametre, #t {
-    width: 80%;
-    height: 80%;
+    width: 82%;
+    max-width: 1100px;
+    height: 82%;
     margin: auto;
-    padding: 10px;
-    border: 2px solid black;
-    border-radius: 25px;
+    padding: 18px 22px;
+    background-color: #FFFFFF;
+    background-image: none;
+    border: 1px solid rgba(0, 24, 168, 0.25);
+    border-radius: 26px;
+    box-shadow:
+        0 28px 70px rgba(0, 10, 60, 0.25),
+        0 0 45px rgba(59, 130, 246, 0.22);
 }
 
-#popupOpen[open], #parametre[open] {
+#popupOpen[open], #parametre[open], #t[open] {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-
-    background-image: url("wallPaternQuantum.png");
-    background-size: contain;
-    background-position: center;
-    background-repeat: repeat;
+    gap: 10px;
+    background-color: #FFFFFF;
+    background-image: none;
 }
 
-/* Fond assombri pour TOUTES les fenêtres, pas seulement la visite */
 dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: rgba(10, 16, 45, 0.55);
+    backdrop-filter: blur(4px);
 }
 
-/* On floute tout sauf les fenêtres (sinon le leaderboard se floutait lui-même) */
 body > :not(dialog) {
-    transition: filter 0.75s ease;
+    transition: filter 0.5s ease;
 }
 
 body.popup-ouverte > :not(dialog) {
@@ -73,57 +152,79 @@ body.popup-ouverte > :not(dialog) {
     pointer-events: none;
 }
 
-/* Bouton X commun aux 3 fenêtres, calé en haut à droite */
 .fermer {
     display: block;
     margin-left: auto;
-    border: 1px solid red;
-    border-radius: 7px;
-    background-color: white;
-    color: red;
+    padding: 5px 11px;
+    border: 1px solid #dc2626;
+    border-radius: 9px;
+    background-color: rgba(255, 255, 255, 0.9);
+    color: #dc2626;
+    font-weight: 600;
     cursor: pointer;
+    box-shadow: 0 0 12px rgba(220, 38, 38, 0.18);
+    transition: background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.fermer:hover {
+    background-color: #dc2626;
+    color: #ffffff;
+    box-shadow: 0 0 18px rgba(220, 38, 38, 0.45);
 }
 
 #gameCanvas {
     display: block;
     max-width: 100%;
-    max-height: calc(100% - 35px);
+    max-height: calc(100% - 42px);
     margin: 8px auto 0;
+    border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
 }
 
 #config {
-    font-family: sans-serif;
+    font-family: inherit;
     max-width: 500px;
     margin: 2rem auto;
 }
 
 #sliderSpeechAnnoyance {
     width: 90%;
+    accent-color: #0018A8;
+    cursor: pointer;
 }
 
 #table {
     width: 100%;
+    max-width: 640px;
     border-collapse: collapse;
     margin-top: 1rem;
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(6px);
+    border-radius: 12px;
+    overflow: hidden;
 }
 
-/* Toutes les cases du tableau (en-têtes ET données) */
 #table th,
 #table td {
-    padding: 6px 10px;
-    border-bottom: 1px solid #ccc;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(0, 24, 168, 0.14);
     text-align: left;
 }
 
-/* Colonne # : étroite */
 #table th:first-child,
 #table td:first-child {
-    width: 3em;
+    width: 3.5em;
 }
 
-/* Colonne Score : à droite, comme les nombres dans un vrai classement */
 #table th:last-child,
 #table td:last-child {
-    width: 6em;
+    width: 6.5em;
     text-align: right;
+}
+
+#infosJoueurs,
+#infoJoueurs {
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(0, 24, 168, 0.14);
+    text-align: left;
 }
