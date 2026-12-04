@@ -40,7 +40,7 @@ class TriggerBox {
         this.y = y;
         this.width = width;
         this.height = height;
-        this.action = action;       // fonction (game, trigger) => { ... }
+        this.action = action;       // optionnel : sinon on cherche ACTIONS[id] (action.js)
         this.uneFois = uneFois;     // true : ne se déclenche qu'une seule fois
         this.dejaActive = false;    // a déjà été déclenché au moins une fois
         this.joueurDedans = false;  // le joueur était dedans à la frame précédente
@@ -72,8 +72,16 @@ class TriggerBox {
         if (dedans && !this.joueurDedans) {
             if (!(this.uneFois && this.dejaActive)) {
                 this.dejaActive = true;
-                if (this.action) {
-                    this.action(game, this);
+
+                // Recherche au moment du déclenchement : l'ordre de chargement
+                // de action.js et scenes.js n'a donc pas d'importance.
+                const action = this.action
+                    || (typeof ACTIONS !== "undefined" ? ACTIONS[this.id] : null);
+
+                if (action) {
+                    action(game, this);
+                } else {
+                    console.warn(`Aucune action pour le trigger "${this.id}"`);
                 }
             }
         }
@@ -319,7 +327,6 @@ function readSceneGrid({
     name,
     grid,
     doorsConfig = {},
-    triggersConfig = {},
     bgColor = "#FFEEEB",
     bgImage = null
 }) {
@@ -377,16 +384,17 @@ function readSceneGrid({
                 // Une case déjà prise appartient à une zone créée plus tôt : on la saute
                 if (!vu[y][x]) {
                     const { width, height } = lireZone(grid, x, y, vu, "A");
-                    const triggerKey = `${x},${y}`;
-                    const config = triggersConfig[triggerKey];
+                    // Clé du dictionnaire TRIGGER_ACTIONS (actions.js) : "idScene,x,y"
+                    const triggerKey = `${id},${x},${y}`;
+                    const config = TRIGGER_ACTIONS[triggerKey];
 
                     if (!config) {
-                        console.warn(`Trigger sans config dans ${id} en ${triggerKey} (${width}x${height})`);
+                        console.warn(`Pas d'entrée "${triggerKey}" dans TRIGGER_ACTIONS (zone ${width}x${height})`);
                     }
 
                     triggers.push(
                         new TriggerBox({
-                            id: config?.id || `${id}-trig-${x}-${y}`,
+                            id: config?.id || triggerKey,
                             x,
                             y,
                             width,
@@ -403,10 +411,12 @@ function readSceneGrid({
         }
     }
 
-    // Config qui ne correspond à aucune zone (A déplacé ou supprimé dans le plan)
-    for (const key of Object.keys(triggersConfig)) {
-        if (!triggers.some((t) => `${t.x},${t.y}` === key)) {
-            console.warn(`triggersConfig "${key}" dans ${id} ne correspond à aucune zone A`);
+    // Entrée du dictionnaire pour cette scène qui ne correspond à aucune zone
+    // (A déplacé ou supprimé dans le plan, ou faute de frappe dans la clé).
+    // La virgule dans le préfixe évite que "scene1," attrape aussi "scene10,".
+    for (const key of Object.keys(TRIGGER_ACTIONS)) {
+        if (key.startsWith(`${id},`) && !triggers.some((t) => `${id},${t.x},${t.y}` === key)) {
+            console.warn(`TRIGGER_ACTIONS "${key}" ne correspond à aucune zone A`);
         }
     }
 
@@ -428,7 +438,7 @@ function readSceneGrid({
 //   .  vide
 //   #  plateforme
 //   D  porte (config dans doorsConfig, clé "x,y")
-//   A  trigger (config dans triggersConfig, clé "x,y" de la case en haut à gauche)
+//   A  trigger (action dans TRIGGER_ACTIONS de actions.js, clé "idScene,x,y" de la case en haut à gauche)
 //      Des A collés forment UNE seule zone rectangulaire.
 //   @  position de départ du joueur
 
@@ -706,22 +716,6 @@ const SCENES = {
                 toPlayer: { x: 8, y: 9 },
                 label: "Main Corridor"
             }
-        },
-        triggersConfig: {
-            "8,10": {
-                id: "trig-1-a",
-                uneFois: true,
-                action: (game, trigger) => {
-                    // TODO
-                }
-            },
-            "20,10": {
-                id: "trig-1-b",
-                uneFois: true,
-                action: (game, trigger) => {
-                    // TODO
-                }
-            }
         }
     }),
     scene2: readSceneGrid({
@@ -742,15 +736,6 @@ const SCENES = {
                 toPlayer: { x: 22, y: 9 },
                 label: "AI LLM"
             }
-        },
-        triggersConfig: {
-            "23,10": {
-                id: "trig-2-a",
-                uneFois: true,
-                action: (game, trigger) => {
-                    // TODO
-                }
-            }
         }
     }),
     scene3: readSceneGrid({
@@ -770,15 +755,6 @@ const SCENES = {
                 toScenes: "scene2",
                 toPlayer: { x: 2, y: 2 },
                 label: "ADN manipulation"
-            }
-        },
-        triggersConfig: {
-            "26,10": {
-                id: "trig-3-a",
-                uneFois: true,
-                action: (game, trigger) => {
-                    // TODO
-                }
             }
         }
     }),
@@ -854,22 +830,6 @@ const SCENES = {
                 toPlayer: { x: 3, y: 1 },
                 label: "Antimatter Bomb"
             }
-        },
-        triggersConfig: {
-            "9,10": {
-                id: "trig-7-a",
-                uneFois: true,
-                action: (game, trigger) => {
-                    // TODO
-                }
-            },
-            "26,10": {
-                id: "trig-7-b",
-                uneFois: true,
-                action: (game, trigger) => {
-                    // TODO
-                }
-            }
         }
     }),
     scene8: readSceneGrid({
@@ -889,15 +849,6 @@ const SCENES = {
                 toScenes: "scene7",
                 toPlayer: { x: 1, y: 2 },
                 label: "Antimatter generator"
-            }
-        },
-        triggersConfig: {
-            "26,10": {
-                id: "trig-8-a",
-                uneFois: true,
-                action: (game, trigger) => {
-                    // TODO
-                }
             }
         }
     }),

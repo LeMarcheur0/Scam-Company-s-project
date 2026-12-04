@@ -165,6 +165,7 @@ const game = {
             this.ctx.font = "14px sans-serif";
             this.ctx.fillText(`[E] ${nearDoor.label}`, box.x, Math.max(16, box.y - 6));
         }
+        this.currentScene.verifierTriggers(this.player, this);
 
         requestAnimationFrame((t) => this.loop(t));
     }
