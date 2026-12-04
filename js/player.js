@@ -58,6 +58,12 @@ class Player {
     }
 }
 
+// dialogueActif() vient de dialoguesMascotte.js. Si ce fichier n'a pas pu se
+// charger, le jeu continue sans dialogues au lieu de planter à chaque frame.
+function enDialogue() {
+    return typeof dialogueActif === "function" && dialogueActif();
+}
+
 const game = {
     popup: document.getElementById("popupOpen"),
     canvas: null,
@@ -105,11 +111,21 @@ const game = {
 
         const spawn = targetGridPos || nextScene.startPlayer;
         this.player.setGridPosition(spawn);
+
+        // Le joueur arrive : il n'est "dans" aucune zone de cette scène.
+        // Sinon, s'il avait quitté la scène en étant dans un trigger, celui-ci
+        // ne se redéclencherait plus à son retour.
+        for (const trigger of nextScene.triggers) {
+            trigger.joueurDedans = false;
+        }
     },
 
     bindInputs() {
         window.addEventListener("keydown", (event) => {
             if (!this.running) return;
+            // Pendant une bulle de dialogue, les touches servent à passer à la
+            // réplique suivante, pas à bouger ni à sauter.
+            if (enDialogue()) return;
 
             if (event.code === "ArrowLeft" || event.code === "KeyA") {
                 this.player.keys.left = true;
@@ -155,7 +171,16 @@ const game = {
         const dt = Math.min((now - this.lastTime) / 1000, 0.05);
         this.lastTime = now;
 
-        this.player.update(dt, this.currentScene);
+        if (enDialogue()) {
+            // Jeu figé pendant une réplique : on continue juste à dessiner,
+            // et on relâche les touches pour que le joueur ne reparte pas
+            // tout seul à la fin du dialogue.
+            this.player.keys.left = false;
+            this.player.keys.right = false;
+            sonMarche(false);
+        } else {
+            this.player.update(dt, this.currentScene);
+        }
 
         this.currentScene.draw(this.ctx);
         this.player.draw(this.ctx);
