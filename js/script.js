@@ -64,7 +64,7 @@ async function afficherLeaderboard() {
 // ---------- Enregistrer un score ----------
 document.getElementById('envoyer').addEventListener('click', async () => {
   const pseudo = document.getElementById('pseudo').value;
-  const score  = 10;
+  const score  = 10; //A MODIFIER
 
   const reponse = await fetch('php/enregistrer.php',{
     method: 'POST',

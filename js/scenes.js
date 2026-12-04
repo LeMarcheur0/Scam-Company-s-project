@@ -81,6 +81,7 @@ class Scenes {
         cols = 20,
         rows = 12,
         bgColor = "#FFEEEB",
+        bgImage = null,
         startPlayer = { x: 1, y: 9 },
         plateformes = [],
         doors = []
@@ -90,6 +91,10 @@ class Scenes {
         this.cols = cols;
         this.rows = rows;
         this.bgColor = bgColor;
+        this.bgImage = bgImage;
+        this.loadedImage = null;
+        this.bgPattern = null;
+        this.cachedPatternHeight = 0;
         this.startPlayer = startPlayer;
 
         this.plateformes = plateformes.map((p) =>
@@ -98,6 +103,16 @@ class Scenes {
         this.doors = doors.map((d) =>
             d instanceof Door ? d : new Door(d)
         );
+
+        if (this.bgImage) {
+            const img = new Image();
+            img.src = this.bgImage;
+            img.onload = () => {
+                this.loadedImage = img;
+                this.bgPattern = null;
+                this.cachedPatternHeight = 0;
+            };
+        }
     }
 
     get pixelsWidth() {
@@ -108,8 +123,37 @@ class Scenes {
         return this.rows * LEN_CASE;
     }
 
+    buildScaledHorizontalPattern(ctx, targetHeight) {
+        if (!this.loadedImage) return null;
+
+        const srcW = this.loadedImage.naturalWidth || this.loadedImage.width;
+        const srcH = this.loadedImage.naturalHeighht || this.loadedImage.height;
+        if (!srcW || !srcH) return null;
+
+        const scale = targetHeight / srcH;
+        const scaledW = Math.max(1, Math.round(srcW * scale));
+        const scaledH = Math.max(1, Math.round(targetHeight));
+
+        const offscreen = document.createElement("canvas");
+        offscreen.width = scaledW;
+        offscreen.height = scaledH;
+
+        const offCtx = offscreen.getContext("2d");
+        offCtx.imageSmoothingEnabled = false;
+        offCtx.drawImage(this.loadedImage, 0, 0, scaledW, scaledH);
+
+        return ctx.createPattern(offscreen, "repeat-x");
+    }
     draw(ctx) {
-        ctx.fillStyle = this.bgColor;
+        if (this.loadedImage) {
+            if (!this.bgPattern) {
+                this.bgPattern = ctx.createPattern(this.loadedImage, "repeat");
+            }
+            ctx.fillStyle = this.bgPattern || this.bgColor;
+        } else {
+            ctx.fillStyle = this.bgColor;
+        }
+
         ctx.fillRect(0, 0, this.pixelsWidth, this.pixelsHeight);
 
         for (const door of this.doors) {
@@ -122,7 +166,7 @@ class Scenes {
     }
 }
 
-function readSceneGrid({ id, name, grid, doorsConfig = {}, bgColor = "#FFEEEB" }) {
+function readSceneGrid({ id, name, grid, doorsConfig = {}, bgColor = "#FFEEEB", bgImage = null }) {
     const rows = grid.length;
     const cols = grid[0].length;
     let startPlayer = { x: 1, y: rows - 2 };
@@ -182,6 +226,7 @@ function readSceneGrid({ id, name, grid, doorsConfig = {}, bgColor = "#FFEEEB" }
         cols,
         rows,
         bgColor,
+        bgImage,
         startPlayer,
         plateformes,
         doors
@@ -385,6 +430,7 @@ const SCENES = {
         id: "sceneMain",
         name: "Main Corridor",
         grid: PLAN_MAIN,
+        bgImage: "media/.png/wallPaternBase.png",
         doorsConfig: {
             "8,9": {
                 id: "door-main-1",
@@ -452,6 +498,7 @@ const SCENES = {
         id: "scene1",
         name: "Smartphone",
         grid: PLAN_1,
+        bgImage: "media/.png/wallPaternAdn.png",
         doorsConfig: {
             "0,9": {
                 id: "door-1-main",
@@ -465,6 +512,7 @@ const SCENES = {
         id: "scene2",
         name: "ADN manipulation",
         grid: PLAN_2,
+        bgImage: "media/.png/wallPaternAMReactor.png",
         doorsConfig: {
             "0,9": {
                 id: "door-2-low-main",
@@ -484,6 +532,7 @@ const SCENES = {
         id: "scene3",
         name: "AI LLM",
         grid: PLAN_3,
+        bgImage: "media/.png/wallPaternQuantum.png",
         doorsConfig: {
             "0,9": {
                 id: "door-3-left-main",
@@ -503,6 +552,7 @@ const SCENES = {
         id: "scene4",
         name: "Quantum computer",
         grid: PLAN_4,
+        bgImage: "media/.png/wallPaternAi.png",
         doorsConfig: {
             "0,9": {
                 id: "door-4-main",
@@ -516,6 +566,7 @@ const SCENES = {
         id: "scene5",
         name: "Numeric brain",
         grid: PLAN_5,
+        bgImage: "media/.png/wallPaternSmartphone.png",
         doorsConfig: {
             "0,1": {
                 id: "door-5-up-main",

@@ -61,6 +61,8 @@ body.popup-ouverte > :not(#popupOpen,#parametre) {
     max-width: 100%;
     max-height: calc(100% - 35px);
     margin: 8px auto 0;
+    background-repeat: repeat;
+    background-position: left bottom;
 }
 
 #config {
